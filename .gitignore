@@ -1,0 +1,20 @@
+# Secrets & personal data
+.env
+backend/jobs.db
+
+# Personal / local files
+Instructions.rtf
+.claude/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Node
+node_modules/
+dist/
+
+# OS
+.DS_Store
