@@ -9,6 +9,7 @@ const STATUS_OPTIONS = [
   { value: 'applied',                     label: 'Applied' },
   { value: 'online_assessment',           label: 'Online Assessment' },
   { value: 'no_longer_under_consideration', label: 'No Longer Under Consideration' },
+  { value: 'role_closed',                  label: 'Role Closed' },
   { value: 'invited_for_interview',       label: 'Invited for Interview' },
   { value: 'interviewed',                 label: 'Interviewed' },
   { value: 'received_offer',              label: 'Received Offer' },
@@ -30,6 +31,7 @@ const STATUS_ORDER = {
   online_assessment: 5,
   not_interested: 6,
   no_longer_under_consideration: 7,
+  role_closed: 8,
 }
 
 function sortJobs(jobs) {
@@ -71,12 +73,13 @@ function cardBorder(status) {
     case 'interested':                  return 'border-l-blue-500'
     case 'not_interested':
     case 'no_longer_under_consideration': return 'border-l-gray-300'
+    case 'role_closed':                   return 'border-l-red-300'
     default:                            return 'border-l-gray-200'
   }
 }
 
 function isFaded(status) {
-  return status === 'not_interested' || status === 'no_longer_under_consideration'
+  return status === 'not_interested' || status === 'no_longer_under_consideration' || status === 'role_closed'
 }
 
 function formatDate(iso) {
@@ -131,6 +134,12 @@ function JobCard({ job, onPatch, onDelete, profile }) {
     const newStatus = e.target.value
     const patch = { status: newStatus || null }
     if (newStatus) patch.newly_found = false
+    if (newStatus === 'applied' && !dateApplied) {
+      const today = new Date().toISOString().split('T')[0]
+      setDateApplied(today)
+      prevDateApplied.current = today
+      patch.date_applied = today
+    }
     onPatch(job.id, patch)
   }
 
@@ -576,7 +585,7 @@ export default function Dashboard() {
   const [toast, setToast] = useState(null)
   const [showAddModal, setShowAddModal] = useState(false)
 
-  const INACTIVE_STATUSES = new Set(['not_interested', 'no_longer_under_consideration'])
+  const INACTIVE_STATUSES = new Set(['not_interested', 'no_longer_under_consideration', 'role_closed'])
   const activeCompanies = useMemo(() => groupByCompany(jobs.filter(j => !INACTIVE_STATUSES.has(j.status))), [jobs])
   const inactiveCompanies = useMemo(() => groupByCompany(jobs.filter(j => INACTIVE_STATUSES.has(j.status))), [jobs])
 
@@ -681,7 +690,7 @@ Please be ready to go deep on any of these.`
   const totalNew = jobs.filter(j => j.newly_found).length
   const totalInterested = jobs.filter(j => j.status === 'interested').length
   const totalApplied = jobs.filter(j => ['applied', 'online_assessment', 'invited_for_interview', 'interviewed', 'received_offer'].includes(j.status)).length
-  const totalCompanies = new Set(jobs.filter(j => ['applied', 'online_assessment', 'invited_for_interview', 'interviewed', 'received_offer'].includes(j.status)).map(j => j.company_name.toLowerCase())).size
+  const totalCompanies = activeCompanies.length
   const totalAssessment = jobs.filter(j => ['online_assessment', 'invited_for_interview', 'interviewed'].includes(j.status)).length
   const totalOffer = jobs.filter(j => j.status === 'received_offer').length
   const totalNoLonger = jobs.filter(j => j.status === 'no_longer_under_consideration').length
